@@ -4,23 +4,24 @@ const MAP_WIDTH = 3200;
 const MAP_HEIGHT = 1802;
 
 const mainRoute = [
-	{ x: 40, y: 1785 }, { x: 230, y: 1645 }, { x: 450, y: 1500 }, { x: 690, y: 1370 },
-	{ x: 930, y: 1210 }, { x: 1160, y: 1040 }, { x: 1400, y: 900 }, { x: 1640, y: 740 },
-	{ x: 1880, y: 570 }, { x: 2120, y: 420 }, { x: 2380, y: 275 }, { x: 2650, y: 155 },
-	{ x: 2910, y: 55 }, { x: 3160, y: 12 }
+	{ x: 0, y: 1780 }, { x: 214, y: 1674 }, { x: 460, y: 1531 }, { x: 632, y: 1407 },
+	{ x: 804, y: 1311 }, { x: 995, y: 1187 }, { x: 1187, y: 1111 }, { x: 1406, y: 1045 },
+	{ x: 1597, y: 938 }, { x: 1771, y: 843 }, { x: 1952, y: 737 }, { x: 2125, y: 651 },
+	{ x: 2279, y: 555 }, { x: 2431, y: 450 }, { x: 2603, y: 364 }, { x: 2775, y: 240 },
+	{ x: 2948, y: 115 }, { x: 3139, y: 29 }, { x: 3200, y: 5 }
 ];
 
 const vehicleSchedule = [
-	{ id: 'NX-204', texture: 'utility-atlas', frame: 0, speed: 68, start: 6, direction: 1 },
+	{ id: 'NX-204', texture: 'utility-atlas', frame: 0, speed: 68, start: 8, direction: 1 },
 	{ id: 'PK-03', texture: 'utility-atlas', frame: 1, speed: 61, start: 1, direction: 1 },
-	{ id: 'PK-07', texture: 'utility-atlas', frame: 1, speed: 59, start: 12, direction: -1 },
-	{ id: 'PK-11', texture: 'utility-atlas', frame: 1, speed: 63, start: 4, direction: -1 },
+	{ id: 'PK-07', texture: 'utility-atlas', frame: 1, speed: 59, start: 17, direction: -1 },
+	{ id: 'PK-11', texture: 'utility-atlas', frame: 1, speed: 63, start: 5, direction: -1 },
 	{ id: 'SD-14', texture: 'decoy-atlas', frame: 0, speed: 57, start: 3, direction: 1 },
-	{ id: 'SD-22', texture: 'decoy-atlas', frame: 0, speed: 56, start: 10, direction: -1 },
-	{ id: 'SD-05', texture: 'decoy-atlas', frame: 0, speed: 60, start: 8, direction: 1 },
-	{ id: 'VN-08', texture: 'decoy-atlas', frame: 1, speed: 54, start: 5, direction: -1 },
-	{ id: 'VN-12', texture: 'decoy-atlas', frame: 1, speed: 55, start: 11, direction: -1 },
-	{ id: 'VN-19', texture: 'decoy-atlas', frame: 1, speed: 58, start: 2, direction: 1 }
+	{ id: 'SD-22', texture: 'decoy-atlas', frame: 0, speed: 56, start: 12, direction: -1 },
+	{ id: 'SD-05', texture: 'decoy-atlas', frame: 0, speed: 60, start: 14, direction: 1 },
+	{ id: 'VN-08', texture: 'decoy-atlas', frame: 1, speed: 54, start: 7, direction: -1 },
+	{ id: 'VN-12', texture: 'decoy-atlas', frame: 1, speed: 55, start: 10, direction: -1 },
+	{ id: 'VN-19', texture: 'decoy-atlas', frame: 1, speed: 58, start: 4, direction: 1 }
 ];
 
 export class SurveillanceScene extends Phaser.Scene {
@@ -40,7 +41,7 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.idleAnchorX = 0;
 		this.idleAnchorY = 0;
 		this.handleZoomEvent = (event) => {
-			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.78, 1.65);
+			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.3, 1.65);
 			this.cameras.main.setZoom(this.zoom);
 			this.idleAnchorX = this.cameras.main.scrollX;
 			this.idleAnchorY = this.cameras.main.scrollY;
@@ -141,13 +142,24 @@ export class SurveillanceScene extends Phaser.Scene {
 	createMover(id, texture, frame, route, speed, startIndex, direction) {
 		const point = route[startIndex];
 		const sprite = this.add.image(point.x, point.y, texture, frame).setOrigin(0.5).setScale(texture === 'utility-atlas' ? 0.16 : 0.15).setDepth(point.y + 5);
+		const next = route[startIndex + direction];
+		this.orientVehicle(sprite, next.x - point.x, next.y - point.y);
 		sprite.setData('targetId', id);
 		sprite.setInteractive({ useHandCursor: true });
 		this.movers.push({ id, sprite, route, speed, waypoint: startIndex + direction, direction });
 	}
 
+	orientVehicle(sprite, dx, dy) {
+		const travelAngle = Math.atan2(dy, dx);
+		const naturalRotation = Phaser.Math.Angle.Wrap(travelAngle - 0.6);
+		const mirroredRotation = Phaser.Math.Angle.Wrap(travelAngle - (Math.PI - 0.6));
+		const flipX = Math.abs(mirroredRotation) < Math.abs(naturalRotation);
+		sprite.setFlipX(flipX);
+		sprite.rotation = flipX ? mirroredRotation : naturalRotation;
+	}
+
 	setCameraZoom(zoom) {
-		this.zoom = Phaser.Math.Clamp(zoom, 0.78, 1.65);
+		this.zoom = Phaser.Math.Clamp(zoom, 0.3, 1.65);
 		this.cameras.main.setZoom(this.zoom);
 		this.idleAnchorX = this.cameras.main.scrollX;
 		this.idleAnchorY = this.cameras.main.scrollY;
@@ -191,7 +203,7 @@ export class SurveillanceScene extends Phaser.Scene {
 		}
 		mover.sprite.x += (dx / distance) * step;
 		mover.sprite.y += (dy / distance) * step;
-		mover.sprite.rotation = Math.atan2(dy, dx) - 0.6;
+		this.orientVehicle(mover.sprite, dx, dy);
 		mover.sprite.setDepth(mover.sprite.y + 5);
 	}
 }

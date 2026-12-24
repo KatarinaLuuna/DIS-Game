@@ -15,7 +15,10 @@ npm run dev
 - A large realistic grayscale aerial map with a winding road, stream, fields, individual trees, and rural buildings
 - WASD or touch-drag camera panning, mouse-wheel or pinch zoom, and map-edge bounds
 - A subtle idle camera sway to suggest an aircraft feed
+- Occasional brief horizontal signal-static bursts
+- Zoom range that can pull back to nearly the full map
 - Ten moving hand-drawn, oblique vehicle sprites: one matching target and nine decoys
+- Vehicle paths follow the visible road, with reversed traffic mirrored to keep the vehicle upright
 - Tap or click a vehicle to select it, then confirm it against the briefing
 - Two-minute mission timer and success, mismatch, and timeout states
 

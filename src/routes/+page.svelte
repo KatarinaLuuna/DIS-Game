@@ -7,6 +7,7 @@
 	let missionState = $state('active');
 	let cameraZoom = $state(1);
 	let feedLive = $state(false);
+	let staticFlash = $state(false);
 	let gameMount;
 	let game;
 	let selectedTarget = $state('');
@@ -17,6 +18,19 @@
 
 	onMount(() => {
 		let destroyed = false;
+		let staticTimer;
+		let staticClearTimer;
+		const scheduleStatic = () => {
+			staticTimer = window.setTimeout(() => {
+				if (destroyed) return;
+				staticFlash = true;
+				staticClearTimer = window.setTimeout(() => {
+					staticFlash = false;
+					scheduleStatic();
+				}, 190);
+			}, 11000 + Math.random() * 14000);
+		};
+		scheduleStatic();
 		const targetPicked = (event) => {
 			selectedTarget = event.detail.id;
 			selectedCorrect = event.detail.id === 'NX-204';
@@ -63,6 +77,8 @@
 			destroyed = true;
 			window.removeEventListener('dis-target-picked', targetPicked);
 			window.removeEventListener('dis-camera-zoom-updated', zoomUpdated);
+			window.clearTimeout(staticTimer);
+			window.clearTimeout(staticClearTimer);
 			game?.destroy(true);
 			window.clearTimeout(bootTimer);
 			window.clearInterval(clock);
@@ -110,19 +126,19 @@
 			<div class="monitor-topline"><div><span class="red-led"></span><b>CAM 04</b><span class="thin-divider">/</span> NORTH RIDGE SECTOR</div><div class="camera-state"><span class:offline={!feedLive} class="live-pill">{feedLive ? 'LIVE' : 'SYNCING'}</span><span>IR · 2.4 GHZ</span></div></div>
 			<div class="camera-screen" style={`--zoom:${cameraZoom};--lock-x:${lockX};--lock-y:${lockY}`}>
 				<div class="phaser-mount" bind:this={gameMount} aria-label="Surveillance map. Drag to pan, pinch to zoom, and tap a vehicle to select it. On desktop, use W A S D and the mouse wheel."></div>
-				<div class="screen-shade"></div><div class="scanlines"></div><div class="screen-noise"></div>
+				<div class="screen-shade"></div><div class="scanlines"></div><div class="screen-noise"></div><div class="signal-burst" class:active={staticFlash}></div>
 				<div class="hud-corners corner-tl"></div><div class="hud-corners corner-tr"></div><div class="hud-corners corner-bl"></div><div class="hud-corners corner-br"></div>
 				<div class="hud-top"><span>DIS / ISR <b>OPTICAL FEED</b></span><span>LAT 01°18'12.4"N &nbsp; LON 103°51'42.8"E</span><span>24 DEC 2026</span></div>
 				<div class="crosshair"><i></i><i></i><span></span></div>
 				<div class="target-lock" class:hidden={!selectedTarget || missionState !== 'active'}><span class="lock-label">SELECTED: {selectedTarget} · LOCKED</span><i class="lock-corner lock-tl"></i><i class="lock-corner lock-tr"></i><i class="lock-corner lock-bl"></i><i class="lock-corner lock-br"></i><span class="lock-center"></span></div>
-				<div class="hud-left"><span>ALT <b>1,250 M</b></span><span>HEADING <b>278° W</b></span><span>ZOOM <b>{cameraZoom === 1 ? '1.0×' : '1.3×'}</b></span></div>
+				<div class="hud-left"><span>ALT <b>1,250 M</b></span><span>HEADING <b>278° W</b></span><span>ZOOM <b>{cameraZoom.toFixed(1)}×</b></span></div>
 				<div class="hud-right"><span>N</span><div class="compass"><i></i></div><span>W</span><span>S</span></div>
 				<div class="hud-bottom"><span>TRACK <b>NX-204</b></span><span>THERMAL <b>ON</b></span><span>FRAME <b>04-{String(secondsElapsed + 128).padStart(4, '0')}</b></span></div>
 				{#if missionState === 'confirmed'}<div class="result-overlay"><span>✓</span><strong>TARGET VERIFIED</strong><small>Intelligence report submitted to command.</small></div>{/if}
 				{#if missionState === 'expired'}<div class="result-overlay expired-overlay"><span>!</span><strong>MISSION TIME EXPIRED</strong><small>The surveillance window has closed.</small></div>{/if}
 				{#if missionState === 'missed'}<div class="result-overlay expired-overlay"><span>!</span><strong>INCORRECT VEHICLE</strong><small>Review the briefing and locate NX-204.</small></div>{/if}
 			</div>
-			<div class="monitor-controls"><div class="feed-meta"><span>FEED QUALITY <b>GOOD</b></span><span>LATENCY <b>42 MS</b></span></div><button class="rescan-button" onclick={rescan} disabled={missionState !== 'active'}><span>↻</span> RECALIBRATE FEED</button><div class="zoom-controls"><span>ZOOM</span><button aria-label="Zoom out" onclick={() => setZoom(1)}>−</button><button aria-label="Zoom in" onclick={() => setZoom(1.13)}>+</button></div></div>
+			<div class="monitor-controls"><div class="feed-meta"><span>FEED QUALITY <b>GOOD</b></span><span>LATENCY <b>42 MS</b></span></div><button class="rescan-button" onclick={rescan} disabled={missionState !== 'active'}><span>↻</span> RECALIBRATE FEED</button><div class="zoom-controls"><span>ZOOM</span><button aria-label="Zoom out" onclick={() => setZoom(Math.max(0.3, cameraZoom - 0.15))}>−</button><button aria-label="Zoom in" onclick={() => setZoom(Math.min(1.65, cameraZoom + 0.15))}>+</button></div></div>
 		</section>
 
 		<aside class="briefing-panel">
