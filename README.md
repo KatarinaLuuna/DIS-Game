@@ -1,6 +1,6 @@
 # DIS — Signal Room
 
-A SvelteKit prototype for a timed surveillance and target identification game. On launch, the DIS terminal boots, then starts a two-minute mission clock. Players inspect the aerial camera feed and compare a visual match with the intelligence briefing.
+A SvelteKit and Phaser surveillance-game prototype. Svelte owns the briefing, mission timer, and result UI. Phaser renders the large aerial map, moving vehicles, and camera controls.
 
 ## Run locally
 
@@ -11,14 +11,17 @@ npm run dev
 
 ## Current prototype
 
-- DIS startup animation and grey/orange visual theme
-- Responsive surveillance terminal with aerial terrain, camera HUD, crosshairs, and a target lock
-- Intelligence briefing panel with vehicle, location, direction, and occupant details
-- Two-minute countdown that starts after terminal startup
-- Feed recalibration and zoom controls
-- Target confirmation and timeout states
+- DIS startup animation and grey/orange terminal interface
+- A large grayscale rural map with roads, a stream, fields, trees, and buildings
+- WASD camera panning, mouse-wheel zoom, and map-edge bounds
+- Separate moving utility-vehicle target and civilian decoy sprites
+- Click a vehicle to select it, then confirm it against the briefing
+- Two-minute mission timer and success, mismatch, and timeout states
 
 ## Main files
 
-- `src/routes/+page.svelte` — terminal layout, timer, and mission state
-- `src/routes/app.css` — theme, camera feed, HUD, and responsive styling
+- `src/routes/+page.svelte` — interface, timer, and mission state
+- `src/routes/app.css` — terminal styling and camera HUD
+- `src/lib/game/SurveillanceScene.js` — Phaser camera and moving target logic
+- `static/maps/north-ridge.svg` — large map artwork
+- `static/sprites/` — target vehicle artwork
