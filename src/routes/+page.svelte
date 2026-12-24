@@ -114,7 +114,7 @@
 				<div class="hud-corners corner-tl"></div><div class="hud-corners corner-tr"></div><div class="hud-corners corner-bl"></div><div class="hud-corners corner-br"></div>
 				<div class="hud-top"><span>DIS / ISR <b>OPTICAL FEED</b></span><span>LAT 01°18'12.4"N &nbsp; LON 103°51'42.8"E</span><span>24 DEC 2026</span></div>
 				<div class="crosshair"><i></i><i></i><span></span></div>
-				<div class="target-lock" class:hidden={!selectedTarget || missionState !== 'active'}><span class="lock-label">TARGET SELECTED · 87%</span><i class="lock-corner lock-tl"></i><i class="lock-corner lock-tr"></i><i class="lock-corner lock-bl"></i><i class="lock-corner lock-br"></i><span class="lock-center"></span></div>
+				<div class="target-lock" class:hidden={!selectedTarget || missionState !== 'active'}><span class="lock-label">SELECTED: {selectedTarget} · LOCKED</span><i class="lock-corner lock-tl"></i><i class="lock-corner lock-tr"></i><i class="lock-corner lock-bl"></i><i class="lock-corner lock-br"></i><span class="lock-center"></span></div>
 				<div class="hud-left"><span>ALT <b>1,250 M</b></span><span>HEADING <b>278° W</b></span><span>ZOOM <b>{cameraZoom === 1 ? '1.0×' : '1.3×'}</b></span></div>
 				<div class="hud-right"><span>N</span><div class="compass"><i></i></div><span>W</span><span>S</span></div>
 				<div class="hud-bottom"><span>TRACK <b>NX-204</b></span><span>THERMAL <b>ON</b></span><span>FRAME <b>04-{String(secondsElapsed + 128).padStart(4, '0')}</b></span></div>
@@ -129,12 +129,12 @@
 			<div class="briefing-heading"><div><span class="section-label">INTELLIGENCE FILE</span><h2>Target briefing</h2></div><span class="file-mark">TSK<br /><b>01</b></span></div>
 			<div class="classification"><span>CLASSIFICATION</span><b>RESTRICTED</b></div>
 			<div class="target-identity"><div class="target-icon">⌖</div><div><small>DESIGNATION</small><h3>Subject NX-204</h3><span>Vehicle of interest</span></div></div>
-			<p class="briefing-copy">A dark utility vehicle was observed entering the North Ridge perimeter. Confirm its location and visual characteristics before the surveillance window closes.</p>
+			<p class="briefing-copy">Find NX-204 among ten moving vehicles. The target is the only charcoal 4x4 with a roof rack and two visible cabin silhouettes. Decoys are three pale open-bed pickups, three silver sedans and three gray panel vans.</p>
 			<div class="intel-list">
-				<div class="intel-row"><span class="intel-icon">▰</span><div><small>VEHICLE</small><b>Dark 4×4 utility vehicle</b></div></div>
-				<div class="intel-row"><span class="intel-icon">◎</span><div><small>LAST KNOWN POSITION</small><b>Outer access road, grid 04-C</b></div></div>
-				<div class="intel-row"><span class="intel-icon">➤</span><div><small>TRAVEL DIRECTION</small><b>Westbound · toward the ridge</b></div></div>
-				<div class="intel-row"><span class="intel-icon">♟</span><div><small>OCCUPANTS</small><b>Two persons, estimate</b></div></div>
+				<div class="intel-row"><span class="intel-icon">▰</span><div><small>VEHICLE</small><b>Charcoal enclosed 4×4 with roof rack</b></div></div>
+				<div class="intel-row"><span class="intel-icon">◎</span><div><small>LAST KNOWN POSITION</small><b>Village access road, grid 04-C</b></div></div>
+				<div class="intel-row"><span class="intel-icon">➤</span><div><small>TRAVEL DIRECTION</small><b>Northeast · toward the ridge</b></div></div>
+				<div class="intel-row"><span class="intel-icon">♟</span><div><small>OCCUPANTS</small><b>Two visible cabin silhouettes</b></div></div>
 			</div>
 			<div class="objective"><span class="objective-check">01</span><div><small>YOUR OBJECTIVE</small><p>Tap or click a vehicle to select it. Drag to pan and pinch to zoom on touchscreens; use WASD and the mouse wheel on desktop. Confirm the vehicle that matches NX-204.</p></div></div>
 			<button class="confirm-button" onclick={confirmTarget} disabled={missionState !== 'active' || !selectedTarget}><span>CONFIRM VISUAL MATCH</span><b>↗</b></button>

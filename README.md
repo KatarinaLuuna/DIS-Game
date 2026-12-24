@@ -12,9 +12,10 @@ npm run dev
 ## Current prototype
 
 - DIS startup animation and grey/orange terminal interface
-- A large grayscale rural map with roads, a stream, fields, trees, and buildings
+- A large realistic grayscale aerial map with a winding road, stream, fields, individual trees, and rural buildings
 - WASD or touch-drag camera panning, mouse-wheel or pinch zoom, and map-edge bounds
-- Separate moving utility-vehicle target and civilian decoy sprites
+- A subtle idle camera sway to suggest an aircraft feed
+- Ten moving hand-drawn, oblique vehicle sprites: one matching target and nine decoys
 - Tap or click a vehicle to select it, then confirm it against the briefing
 - Two-minute mission timer and success, mismatch, and timeout states
 
@@ -23,5 +24,6 @@ npm run dev
 - `src/routes/+page.svelte` — interface, timer, and mission state
 - `src/routes/app.css` — terminal styling and camera HUD
 - `src/lib/game/SurveillanceScene.js` — Phaser camera and moving target logic
-- `static/maps/north-ridge.svg` — large map artwork
-- `static/sprites/` — target vehicle artwork
+- `static/maps/north-ridge-real.png` - aerial map artwork
+- `static/sprites/oblique-vehicle-atlas.png` - target SUV and pickup sprite frames
+- `static/sprites/decoy-vehicle-atlas.png` - sedan and panel van sprite frames
