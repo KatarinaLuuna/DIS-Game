@@ -1,97 +1,113 @@
 <script>
-	import { cases, dailyRule } from '$lib/cases.js';
+	import { onMount } from 'svelte';
 
-	let caseIndex = $state(0);
-	let decided = $state(false);
-	let lastDecision = $state('');
-	let correct = $state(0);
-	let errors = $state(0);
-	let credits = $derived(20 + correct * 5 - errors * 3);
-	let currentCase = $derived(cases[caseIndex % cases.length]);
+	let booting = $state(true);
+	let timeLeft = $state(120);
+	let secondsElapsed = $state(0);
+	let missionState = $state('active');
+	let cameraZoom = $state(1);
+	let feedLive = $state(false);
+	let formattedTime = $derived(`${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`);
 
-	function decide(admit) {
-		if (decided) return;
-		lastDecision = admit ? 'admit' : 'deny';
-		if (admit === currentCase.shouldAdmit) correct += 1;
-		else errors += 1;
-		decided = true;
+	onMount(() => {
+		const bootTimer = window.setTimeout(() => {
+			booting = false;
+			feedLive = true;
+		}, 1800);
+
+		const clock = window.setInterval(() => {
+			if (booting || missionState !== 'active') return;
+			if (timeLeft > 0) {
+				timeLeft -= 1;
+				secondsElapsed += 1;
+			} else {
+				missionState = 'expired';
+				feedLive = false;
+			}
+		}, 1000);
+
+		return () => {
+			window.clearTimeout(bootTimer);
+			window.clearInterval(clock);
+		};
+	});
+
+	function confirmTarget() {
+		if (missionState === 'active') missionState = 'confirmed';
 	}
 
-	function nextCase() {
-		caseIndex += 1;
-		decided = false;
-		lastDecision = '';
+	function rescan() {
+		if (missionState !== 'active') return;
+		feedLive = false;
+		cameraZoom = cameraZoom === 1 ? 1.13 : 1;
+		window.setTimeout(() => (feedLive = true), 450);
 	}
 </script>
 
 <svelte:head>
-	<title>DisGame — Border Office</title>
-	<meta name="description" content="A document inspection game prototype." />
+	<title>DIS — Signal Room</title>
+	<meta name="description" content="A surveillance target identification game prototype." />
 </svelte:head>
 
-<main class="game-shell">
-	<header class="topbar">
-		<a class="brand" href="/" aria-label="DisGame home"><span class="brand-mark">D</span><span>DISGAME</span></a>
-		<div class="shift-label"><span class="live-dot"></span> BORDER OFFICE <span class="divider">/</span> DAY 01</div>
-		<div class="top-stats"><span>CASE <b>{String(caseIndex + 1).padStart(2, '0')}</b></span><span>CREDITS <b>{credits}</b></span><button class="icon-button" aria-label="Settings">⚙</button></div>
-	</header>
+<main class="app-shell">
+	<div class="top-rail">
+		<a class="brand" href="/" aria-label="DIS home"><span class="brand-emblem">D<span>I</span>S</span><span class="brand-name">DEFENCE INTELLIGENCE<br />SYSTEMS</span></a>
+		<div class="operation-tag"><span class="pulse"></span><span>OPERATION <b>GREYLINE</b></span><i></i><span>FIELD TERMINAL 04</span></div>
+		<div class="connection"><span class="signal-bars"><i></i><i></i><i></i><i></i></span> SECURE LINK <b>ESTABLISHED</b></div>
+	</div>
 
-	<section class="desk-layout">
-		<aside class="side-panel rules-panel">
-			<div class="panel-kicker">TODAY’S BRIEFING</div>
-			<h1>Entry rules</h1>
-			<div class="rule-card"><span class="rule-icon">✓</span><p>{dailyRule}</p></div>
-			<div class="rule-note"><span class="tiny-icon">i</span><p>Check the issuing country and passport expiry before making a decision.</p></div>
-			<div class="shift-progress">
-				<div class="progress-heading"><span>SHIFT PROGRESS</span><b>{Math.min(caseIndex, 4)} / 4</b></div>
-				<div class="progress-track"><span style={`width: ${Math.min(caseIndex, 4) / 4 * 100}%`}></span></div>
-				<div class="mini-stats"><div><span class="stat-number">{correct}</span><span>Correct</span></div><div><span class="stat-number error">{errors}</span><span>Mistakes</span></div></div>
-			</div>
-			<div class="tip"><span>✦</span><p>Take your time. A careful inspection keeps the office running.</p></div>
-		</aside>
+	<section class="mission-bar">
+		<div class:urgent={timeLeft <= 20} class="timer-block"><span class="timer-icon">◷</span><div><small>TIME REMAINING</small><strong>{formattedTime}</strong></div></div>
+		<div class="mission-title"><span class="section-label">LIVE SURVEILLANCE / MISSION 01</span><h1>Locate and verify the target</h1></div>
+		<div class="mission-state"><span class:state-live={missionState === 'active'} class="state-indicator"></span><span>{missionState === 'active' ? 'MISSION IN PROGRESS' : missionState === 'confirmed' ? 'TARGET CONFIRMED' : 'TIME EXPIRED'}</span></div>
+	</section>
 
-		<section class="inspection-area" aria-label="Document inspection desk">
-			<div class="desk-caption"><span>INSPECTION DESK</span><span>LOCAL TIME <b>09:14</b></span></div>
-			<div class="document-wrap">
-				<div class="passport">
-					<div class="passport-top"><div class="passport-seal">✦</div><div><span class="doc-eyebrow">COMMONWEALTH OF {currentCase.country.toUpperCase()}</span><h2>TRAVEL PASSPORT</h2></div><span class="passport-code">{currentCase.code}</span></div>
-					<div class="passport-body">
-						<div class="portrait"><span>{currentCase.portrait}</span><small>IDENTITY PHOTO</small></div>
-						<div class="passport-fields">
-							<div class="field"><span>SURNAME / GIVEN NAMES</span><strong>{currentCase.name}</strong></div>
-							<div class="field-row"><div class="field"><span>NATIONALITY</span><strong>{currentCase.country}</strong></div><div class="field"><span>DATE OF BIRTH</span><strong>{currentCase.arrival}</strong></div></div>
-							<div class="field-row"><div class="field"><span>PASSPORT NUMBER</span><strong>{currentCase.passport}</strong></div><div class="field"><span>VALID UNTIL</span><strong class:expired={currentCase.validUntil.includes('2025')}>{currentCase.validUntil}</strong></div></div>
-							<div class="field"><span>REASON FOR VISIT</span><strong>{currentCase.purpose}</strong></div>
-						</div>
-					</div>
-					<div class="machine-code">P&lt;{currentCase.code}{currentCase.name.toUpperCase().replaceAll(' ', '&lt;')}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
-					<div class="passport-footer"><span>KEEP THIS DOCUMENT SAFE</span><span>◈ ◈ ◈</span><span>SPECIMEN · {currentCase.code}</span></div>
+	<div class="workspace">
+		<section class="monitor-panel" aria-label="Live surveillance camera">
+			<div class="monitor-topline"><div><span class="red-led"></span><b>CAM 04</b><span class="thin-divider">/</span> NORTH RIDGE SECTOR</div><div class="camera-state"><span class:offline={!feedLive} class="live-pill">{feedLive ? 'LIVE' : 'SYNCING'}</span><span>IR · 2.4 GHZ</span></div></div>
+			<div class="camera-screen" style={`--zoom:${cameraZoom}`}>
+				<div class="scene">
+					<div class="terrain terrain-a"></div><div class="terrain terrain-b"></div><div class="terrain terrain-c"></div>
+					<div class="field field-one"></div><div class="field field-two"></div><div class="field field-three"></div>
+					<div class="road road-main"></div><div class="road road-branch"></div><div class="road road-side"></div>
+					<div class="tree-line line-one"></div><div class="tree-line line-two"></div><div class="tree-line line-three"></div>
+					<div class="building b-one"></div><div class="building b-two"></div><div class="building b-three"></div><div class="building b-four"></div><div class="building b-five"></div>
+					<div class="vehicle"><span></span></div>
 				</div>
-				<div class="desk-shadow"></div>
+				<div class="screen-shade"></div><div class="scanlines"></div><div class="screen-noise"></div>
+				<div class="hud-corners corner-tl"></div><div class="hud-corners corner-tr"></div><div class="hud-corners corner-bl"></div><div class="hud-corners corner-br"></div>
+				<div class="hud-top"><span>DIS / ISR <b>OPTICAL FEED</b></span><span>LAT 01°18'12.4"N &nbsp; LON 103°51'42.8"E</span><span>24 DEC 2026</span></div>
+				<div class="crosshair"><i></i><i></i><span></span></div>
+				<div class="target-lock"><span class="lock-label">POSSIBLE MATCH · 87%</span><i class="lock-corner lock-tl"></i><i class="lock-corner lock-tr"></i><i class="lock-corner lock-bl"></i><i class="lock-corner lock-br"></i><span class="lock-center"></span></div>
+				<div class="hud-left"><span>ALT <b>1,250 M</b></span><span>HEADING <b>278° W</b></span><span>ZOOM <b>{cameraZoom === 1 ? '1.0×' : '1.3×'}</b></span></div>
+				<div class="hud-right"><span>N</span><div class="compass"><i></i></div><span>W</span><span>S</span></div>
+				<div class="hud-bottom"><span>TRACK <b>NX-204</b></span><span>THERMAL <b>ON</b></span><span>FRAME <b>04-{String(secondsElapsed + 128).padStart(4, '0')}</b></span></div>
+				{#if missionState === 'confirmed'}<div class="result-overlay"><span>✓</span><strong>TARGET VERIFIED</strong><small>Intelligence report submitted to command.</small></div>{/if}
+				{#if missionState === 'expired'}<div class="result-overlay expired-overlay"><span>!</span><strong>MISSION TIME EXPIRED</strong><small>The surveillance window has closed.</small></div>{/if}
 			</div>
-			<div class="decision-row">
-				<button class="decision deny" onclick={() => decide(false)} disabled={decided}><span class="decision-symbol">×</span><span><b>DENY ENTRY</b><small>Return document</small></span><kbd>D</kbd></button>
-				<div class="stamp-hint">{decided ? 'DECISION RECORDED' : 'INSPECT DOCUMENT · MAKE YOUR DECISION'}</div>
-				<button class="decision admit" onclick={() => decide(true)} disabled={decided}><span class="decision-symbol">✓</span><span><b>ADMIT ENTRY</b><small>Stamp and proceed</small></span><kbd>A</kbd></button>
-			</div>
-			{#if decided}
-				<div class:good={lastDecision === (currentCase.shouldAdmit ? 'admit' : 'deny')} class="feedback-card">
-					<div class="feedback-icon">{lastDecision === (currentCase.shouldAdmit ? 'admit' : 'deny') ? '✓' : '!'}</div>
-					<div><strong>{lastDecision === (currentCase.shouldAdmit ? 'admit' : 'deny') ? 'Decision correct' : 'That was a mistake'}</strong><p>{currentCase.clue}</p></div>
-					<button onclick={nextCase}>NEXT CASE <span>→</span></button>
-				</div>
-			{/if}
+			<div class="monitor-controls"><div class="feed-meta"><span>FEED QUALITY <b>GOOD</b></span><span>LATENCY <b>42 MS</b></span></div><button class="rescan-button" onclick={rescan} disabled={missionState !== 'active'}><span>↻</span> RECALIBRATE FEED</button><div class="zoom-controls"><span>ZOOM</span><button aria-label="Zoom out" onclick={() => cameraZoom = 1}>−</button><button aria-label="Zoom in" onclick={() => cameraZoom = 1.13}>+</button></div></div>
 		</section>
 
-		<aside class="side-panel applicant-panel">
-			<div class="panel-kicker">ARRIVAL RECORD</div>
-			<h2>Applicant</h2>
-			<div class="applicant-avatar">{currentCase.portrait}<span class="avatar-status"></span></div>
-			<h3>{currentCase.name}</h3>
-			<p class="applicant-sub">{currentCase.country} citizen</p>
-			<div class="applicant-details"><div><span>ARRIVAL TIME</span><b>09:14 AM</b></div><div><span>DECLARED PURPOSE</span><b>{currentCase.purpose}</b></div><div><span>DOCUMENTS</span><b>1 <i>· PASSPORT</i></b></div></div>
-			<div class="status-box"><span class="status-dot"></span><div><b>Awaiting decision</b><small>Review the passport details</small></div></div>
+		<aside class="briefing-panel">
+			<div class="briefing-heading"><div><span class="section-label">INTELLIGENCE FILE</span><h2>Target briefing</h2></div><span class="file-mark">TSK<br /><b>01</b></span></div>
+			<div class="classification"><span>CLASSIFICATION</span><b>RESTRICTED</b></div>
+			<div class="target-identity"><div class="target-icon">⌖</div><div><small>DESIGNATION</small><h3>Subject NX-204</h3><span>Vehicle of interest</span></div></div>
+			<p class="briefing-copy">A dark utility vehicle was observed entering the North Ridge perimeter. Confirm its location and visual characteristics before the surveillance window closes.</p>
+			<div class="intel-list">
+				<div class="intel-row"><span class="intel-icon">▰</span><div><small>VEHICLE</small><b>Dark 4×4 utility vehicle</b></div></div>
+				<div class="intel-row"><span class="intel-icon">◎</span><div><small>LAST KNOWN POSITION</small><b>Outer access road, grid 04-C</b></div></div>
+				<div class="intel-row"><span class="intel-icon">➤</span><div><small>TRAVEL DIRECTION</small><b>Westbound · toward the ridge</b></div></div>
+				<div class="intel-row"><span class="intel-icon">♟</span><div><small>OCCUPANTS</small><b>Two persons, estimate</b></div></div>
+			</div>
+			<div class="objective"><span class="objective-check">01</span><div><small>YOUR OBJECTIVE</small><p>Match the vehicle in the feed to the briefing, then confirm the target.</p></div></div>
+			<button class="confirm-button" onclick={confirmTarget} disabled={missionState !== 'active'}><span>CONFIRM VISUAL MATCH</span><b>↗</b></button>
+			<div class="briefing-foot"><span>REPORTING CHANNEL</span><b>COMMAND / ISR DESK</b></div>
 		</aside>
-	</section>
-	<footer class="footer"><span>DISGAME PROTOTYPE <span class="footer-dot">·</span> BUILD 0.1.0</span><span>DESK TERMINAL <b>ONLINE</b></span></footer>
+	</div>
+
+	<footer class="bottom-rail"><span>DIS <b>·</b> FIELD OPERATIONS INTERFACE</span><span>UNCLASSIFIED DEMONSTRATION BUILD <b>0.2.0</b></span><span>SYS STATUS <b class="status-good">NOMINAL</b></span></footer>
+
+	{#if booting}
+		<div class="boot-screen" aria-label="DIS system startup"><div class="boot-grid"></div><div class="boot-center"><div class="boot-logo">D<span>I</span>S</div><div class="boot-line"></div><div class="boot-text">DEFENCE INTELLIGENCE SYSTEMS</div><div class="boot-status"><span class="pulse"></span> INITIALIZING SECURE FIELD TERMINAL</div></div><div class="boot-version">TERMINAL 04 · BUILD 0.2.0</div></div>
+	{/if}
 </main>
