@@ -40,11 +40,17 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.dragMoved = false;
 		this.pressedTarget = null;
 		this.pinchDistance = 0;
+		this.traceMode = new URLSearchParams(window.location.search).has('traceRoute');
+		this.tracePointerId = null;
+		this.tracePoints = [];
+		this.traceAction = null;
+		this.traceSelected = -1;
+		this.traceLastTap = null;
 		this.lastManualCameraMove = 0;
 		this.idleAnchorX = 0;
 		this.idleAnchorY = 0;
 		this.handleZoomEvent = (event) => {
-			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.3, 1.65);
+			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.15, 1.65);
 			this.cameras.main.setZoom(this.zoom);
 			this.idleAnchorX = this.cameras.main.scrollX;
 			this.idleAnchorY = this.cameras.main.scrollY;
@@ -67,7 +73,10 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.add.image(0, 0, 'north-ridge').setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT).setDepth(-10);
 		this.routeDebug = new URLSearchParams(window.location.search).has('routeDebug');
 		this.routeGraphics = this.add.graphics().setDepth(MAP_HEIGHT + 100);
+		this.routeDebug = new URLSearchParams(window.location.search).has('routeDebug') && !this.traceMode;
 		this.drawRouteDebug();
+		this.traceGraphics = this.add.graphics().setDepth(MAP_HEIGHT + 110);
+		if (this.traceMode) this.setTraceMode(true);
 		this.idleAnchorX = camera.scrollX;
 		this.idleAnchorY = camera.scrollY;
 		this.lastManualCameraMove = performance.now();
@@ -75,14 +84,25 @@ export class SurveillanceScene extends Phaser.Scene {
 			this.createMover(vehicle.id, vehicle.texture, vehicle.frame, mainRoute, vehicle.speed, vehicle.start, vehicle.direction);
 		}
 
-		this.keys = this.input.keyboard.addKeys('W,A,S,D,R');
+		this.keys = this.input.keyboard.addKeys('W,A,S,D,R,T,C,ESC,DELETE,BACKSPACE');
 		this.input.keyboard.addCapture(['W', 'A', 'S', 'D']);
 		this.keys.R.on('down', () => {
 			this.routeDebug = !this.routeDebug;
 			this.drawRouteDebug();
 		});
+		this.keys.T.on('down', () => this.setTraceMode(!this.traceMode));
+		this.keys.C.on('down', () => window.dispatchEvent(new CustomEvent('dis-route-trace-copy-request')));
+		this.keys.DELETE.on('down', () => this.deleteSelectedTraceVertex());
+		this.keys.BACKSPACE.on('down', () => this.deleteSelectedTraceVertex());
+		this.keys.ESC.on('down', () => {
+			if (this.traceMode) this.setTraceMode(false);
+		});
 		const downPointers = () => [this.input.pointer1, this.input.pointer2].filter((pointer) => pointer?.isDown);
 		this.input.on('pointerdown', (pointer) => {
+			if (this.traceMode) {
+				this.beginTracePointer(pointer);
+				return;
+			}
 			this.lastManualCameraMove = performance.now();
 			this.dragPointerId = pointer.id;
 			this.dragStart = { x: pointer.x, y: pointer.y };
@@ -98,6 +118,13 @@ export class SurveillanceScene extends Phaser.Scene {
 			this.pressedTarget = { id: gameObject.getData('targetId'), pointerId: pointer.id };
 		});
 		this.input.on('pointermove', (pointer) => {
+			if (this.traceMode && pointer.isDown && pointer.id === this.tracePointerId) {
+				if (this.traceAction === 'move' && this.traceSelected >= 0) {
+					this.tracePoints[this.traceSelected] = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+					this.drawTrace();
+				}
+				return;
+			}
 			const down = downPointers();
 			if (down.length > 1) {
 				const distance = Phaser.Math.Distance.Between(down[0].x, down[0].y, down[1].x, down[1].y);
@@ -121,6 +148,10 @@ export class SurveillanceScene extends Phaser.Scene {
 			this.dragLast = { x: pointer.x, y: pointer.y };
 		});
 		this.input.on('pointerup', (pointer) => {
+			if (this.traceMode && pointer.id === this.tracePointerId) {
+				this.endTracePointer(pointer);
+				return;
+			}
 			if (this.pressedTarget?.pointerId === pointer.id && !this.dragMoved) {
 				this.onTargetSelected?.({
 					id: this.pressedTarget.id,
@@ -146,7 +177,181 @@ export class SurveillanceScene extends Phaser.Scene {
 			this.setCameraZoom(this.zoom + (dy < 0 ? 0.08 : -0.08));
 		});
 		window.addEventListener('dis-camera-zoom', this.handleZoomEvent);
-		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('dis-camera-zoom', this.handleZoomEvent));
+		this.handleTraceMode = (event) => {
+			this.setTraceMode(Boolean(event.detail?.active));
+		};
+		this.handleTraceClear = () => {
+			this.startNewTrace();
+		};
+		this.handleTraceCommand = (event) => this.runTraceCommand(event.detail?.command);
+		window.addEventListener('dis-route-trace-mode', this.handleTraceMode);
+		window.addEventListener('dis-route-trace-clear', this.handleTraceClear);
+		window.addEventListener('dis-route-trace-command', this.handleTraceCommand);
+		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+			window.removeEventListener('dis-camera-zoom', this.handleZoomEvent);
+			window.removeEventListener('dis-route-trace-mode', this.handleTraceMode);
+			window.removeEventListener('dis-route-trace-clear', this.handleTraceClear);
+			window.removeEventListener('dis-route-trace-command', this.handleTraceCommand);
+		});
+	}
+
+	setTraceMode(active) {
+		this.traceMode = active;
+		this.tracePointerId = null;
+		if (active) {
+			this.startNewTrace();
+			this.routeDebug = false;
+			this.drawRouteDebug();
+			this.setCameraZoom(0.15);
+		} else {
+			if (this.traceDrawing && this.tracePoints.length >= 2) this.finishTrace();
+			this.traceDrawing = false;
+		}
+		this.drawTrace();
+		this.publishTraceState();
+	}
+
+	startNewTrace() {
+		this.tracePoints = [];
+		this.traceSelected = -1;
+		this.traceLastTap = null;
+		this.traceDrawing = true;
+		this.traceAction = null;
+		this.drawTrace();
+		this.publishTraceState();
+	}
+
+	finishTrace() {
+		this.traceDrawing = false;
+		this.traceAction = null;
+		this.tracePointerId = null;
+		this.traceLastTap = null;
+		this.applyTraceRouteToVehicles();
+		this.publishTraceState();
+		this.copyTrace();
+	}
+
+	applyTraceRouteToVehicles() {
+		if (this.tracePoints.length < 2) return;
+		const route = this.tracePoints.map(({ x, y }) => ({ x, y }));
+		for (const mover of this.movers) {
+			let nearest = 0;
+			let distance = Number.POSITIVE_INFINITY;
+			for (let i = 0; i < route.length; i += 1) {
+				const candidate = Phaser.Math.Distance.Between(mover.sprite.x, mover.sprite.y, route[i].x, route[i].y);
+				if (candidate < distance) { distance = candidate; nearest = i; }
+			}
+			mover.route = route;
+			if (nearest === route.length - 1) mover.direction = -1;
+			else if (nearest === 0) mover.direction = 1;
+			mover.waypoint = Phaser.Math.Clamp(nearest + mover.direction, 0, route.length - 1);
+		}
+	}
+
+	deleteSelectedTraceVertex() {
+		if (this.traceSelected < 0 || this.traceSelected >= this.tracePoints.length) return;
+		this.tracePoints.splice(this.traceSelected, 1);
+		this.traceSelected = Math.min(this.traceSelected, this.tracePoints.length - 1);
+		this.drawTrace();
+		if (!this.traceDrawing) this.applyTraceRouteToVehicles();
+		this.publishTraceState();
+	}
+
+	runTraceCommand(command) {
+		if (command === 'new') this.startNewTrace();
+		if (command === 'finish') this.finishTrace();
+		if (command === 'delete') this.deleteSelectedTraceVertex();
+		if (command === 'exit') this.setTraceMode(false);
+		if (command === 'copy') this.copyTrace();
+	}
+
+	publishTraceState() {
+		window.dispatchEvent(new CustomEvent('dis-route-trace-state', {
+			detail: {
+				active: this.traceMode,
+				drawing: Boolean(this.traceDrawing),
+				selected: this.traceSelected,
+				points: this.tracePoints.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) }))
+			}
+		}));
+	}
+
+	beginTracePointer(pointer) {
+		this.tracePointerId = pointer.id;
+		this.traceDown = { x: pointer.x, y: pointer.y };
+		this.traceAction = 'place';
+		if (this.traceDrawing || this.tracePoints.length === 0) return;
+
+		const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+		const radius = 20 / this.cameras.main.zoom;
+		let nearest = -1;
+		let nearestDistance = radius;
+		for (let i = 0; i < this.tracePoints.length; i += 1) {
+			const distance = Phaser.Math.Distance.Between(point.x, point.y, this.tracePoints[i].x, this.tracePoints[i].y);
+			if (distance < nearestDistance) { nearest = i; nearestDistance = distance; }
+		}
+		if (nearest >= 0) {
+			this.traceSelected = nearest;
+			this.traceAction = 'move';
+			this.publishTraceState();
+			return;
+		}
+
+		let insertAt = -1;
+		let bestDistance = radius;
+		for (let i = 0; i < this.tracePoints.length - 1; i += 1) {
+			const a = this.tracePoints[i];
+			const b = this.tracePoints[i + 1];
+			const dx = b.x - a.x;
+			const dy = b.y - a.y;
+			const denominator = dx * dx + dy * dy || 1;
+			const t = Phaser.Math.Clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator, 0, 1);
+			const distance = Phaser.Math.Distance.Between(point.x, point.y, a.x + t * dx, a.y + t * dy);
+			if (distance < bestDistance) { bestDistance = distance; insertAt = i + 1; }
+		}
+		if (insertAt >= 0) {
+			this.tracePoints.splice(insertAt, 0, point);
+			this.traceSelected = insertAt;
+			this.traceAction = 'move';
+			this.drawTrace();
+		}
+		this.publishTraceState();
+	}
+
+	endTracePointer(pointer) {
+		const action = this.traceAction;
+		const moved = this.traceDown && Phaser.Math.Distance.Between(pointer.x, pointer.y, this.traceDown.x, this.traceDown.y) > 8;
+		if (this.traceDrawing && !moved && this.traceAction === 'place') {
+			const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+			const now = performance.now();
+			const doubleTap = this.traceLastTap && now - this.traceLastTap.time < 360 && Phaser.Math.Distance.Between(pointer.x, pointer.y, this.traceLastTap.x, this.traceLastTap.y) < 22;
+			if (doubleTap) {
+				const last = this.tracePoints[this.tracePoints.length - 1];
+				if (!last || Phaser.Math.Distance.Between(last.x, last.y, point.x, point.y) > 12) this.tracePoints.push(point);
+				this.drawTrace();
+				this.finishTrace();
+			} else {
+				this.tracePoints.push(point);
+				this.traceSelected = this.tracePoints.length - 1;
+				this.traceLastTap = { time: now, x: pointer.x, y: pointer.y };
+				this.drawTrace();
+				this.publishTraceState();
+			}
+		}
+		this.tracePointerId = null;
+		this.traceAction = null;
+		this.traceDown = null;
+		if (action === 'move') {
+			if (!this.traceDrawing) this.applyTraceRouteToVehicles();
+			this.publishTraceState();
+		}
+	}
+
+	copyTrace() {
+		if (this.tracePoints.length < 2) return;
+		window.dispatchEvent(new CustomEvent('dis-route-traced', {
+			detail: { points: this.tracePoints.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) }
+		}));
 	}
 
 	drawRouteDebug() {
@@ -160,6 +365,24 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.routeGraphics.strokePath();
 		this.routeGraphics.fillStyle(0xffc071, 1);
 		for (const point of mainRoute) this.routeGraphics.fillCircle(point.x, point.y, 7);
+	}
+
+	drawTrace() {
+		this.traceGraphics.clear();
+		if (this.tracePoints.length === 0) return;
+		this.traceGraphics.lineStyle(6, 0xffa33b, 1);
+		this.traceGraphics.beginPath();
+		this.traceGraphics.moveTo(this.tracePoints[0].x, this.tracePoints[0].y);
+		for (const point of this.tracePoints.slice(1)) this.traceGraphics.lineTo(point.x, point.y);
+		this.traceGraphics.strokePath();
+		for (let i = 0; i < this.tracePoints.length; i += 1) {
+			const point = this.tracePoints[i];
+			const selected = i === this.traceSelected;
+			this.traceGraphics.fillStyle(selected ? 0xffffff : 0xffe1a8, 1);
+			this.traceGraphics.fillCircle(point.x, point.y, selected ? 13 : 9);
+			this.traceGraphics.lineStyle(3, 0xff8d36, 1);
+			this.traceGraphics.strokeCircle(point.x, point.y, selected ? 13 : 9);
+		}
 	}
 
 	createMover(id, texture, frame, route, speed, startIndex, direction) {
@@ -182,7 +405,7 @@ export class SurveillanceScene extends Phaser.Scene {
 	}
 
 	setCameraZoom(zoom) {
-		this.zoom = Phaser.Math.Clamp(zoom, 0.3, 1.65);
+		this.zoom = Phaser.Math.Clamp(zoom, 0.15, 1.65);
 		this.cameras.main.setZoom(this.zoom);
 		this.idleAnchorX = this.cameras.main.scrollX;
 		this.idleAnchorY = this.cameras.main.scrollY;

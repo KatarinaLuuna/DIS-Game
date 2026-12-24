@@ -8,6 +8,11 @@
 	let cameraZoom = $state(1);
 	let feedLive = $state(false);
 	let staticFlash = $state(false);
+	let routeTraceMode = $state(false);
+	let routeTraceDrawing = $state(false);
+	let routeTraceSelected = $state(-1);
+	let routeTracePoints = $state([]);
+	let routeTraceCopied = $state(false);
 	let gameMount;
 	let game;
 	let selectedTarget = $state('');
@@ -38,8 +43,25 @@
 			lockY = `${Math.round(event.detail.y * 100)}%`;
 		};
 		const zoomUpdated = (event) => (cameraZoom = event.detail.zoom);
+		const traceStateUpdated = (event) => {
+			routeTraceMode = Boolean(event.detail?.active);
+			routeTraceDrawing = Boolean(event.detail?.drawing);
+			routeTraceSelected = event.detail?.selected ?? -1;
+			routeTracePoints = event.detail?.points ?? [];
+			routeTraceCopied = false;
+		};
+		const traceSaved = (event) => {
+			routeTracePoints = event.detail?.points ?? [];
+			routeTraceCopied = false;
+		};
 		window.addEventListener('dis-target-picked', targetPicked);
 		window.addEventListener('dis-camera-zoom-updated', zoomUpdated);
+		window.addEventListener('dis-route-trace-state', traceStateUpdated);
+		window.addEventListener('dis-route-traced', traceSaved);
+		const traceCopyRequested = () => copyRouteTrace();
+		window.addEventListener('dis-route-trace-copy-request', traceCopyRequested);
+		routeTraceMode = new URLSearchParams(window.location.search).has('traceRoute');
+		routeTraceDrawing = routeTraceMode;
 		import('$lib/game/SurveillanceScene.js').then(({ SurveillanceScene }) => {
 			if (destroyed) return;
 			import('phaser').then((PhaserModule) => {
@@ -77,6 +99,9 @@
 			destroyed = true;
 			window.removeEventListener('dis-target-picked', targetPicked);
 			window.removeEventListener('dis-camera-zoom-updated', zoomUpdated);
+			window.removeEventListener('dis-route-trace-state', traceStateUpdated);
+			window.removeEventListener('dis-route-traced', traceSaved);
+			window.removeEventListener('dis-route-trace-copy-request', traceCopyRequested);
 			window.clearTimeout(staticTimer);
 			window.clearTimeout(staticClearTimer);
 			game?.destroy(true);
@@ -101,6 +126,16 @@
 		cameraZoom = zoom;
 		window.dispatchEvent(new CustomEvent('dis-camera-zoom', { detail: { zoom } }));
 	}
+
+	function routeCommand(command) {
+		window.dispatchEvent(new CustomEvent('dis-route-trace-command', { detail: { command } }));
+	}
+
+	async function copyRouteTrace() {
+		if (routeTracePoints.length < 2) return;
+		await navigator.clipboard.writeText(JSON.stringify(routeTracePoints));
+		routeTraceCopied = true;
+	}
 </script>
 
 <svelte:head>
@@ -124,8 +159,20 @@
 	<div class="workspace">
 		<section class="monitor-panel" aria-label="Live surveillance camera">
 			<div class="monitor-topline"><div><span class="red-led"></span><b>CAM 04</b><span class="thin-divider">/</span> NORTH RIDGE SECTOR</div><div class="camera-state"><span class:offline={!feedLive} class="live-pill">{feedLive ? 'LIVE' : 'SYNCING'}</span><span>IR · 2.4 GHZ</span></div></div>
-			<div class="camera-screen" style={`--zoom:${cameraZoom};--lock-x:${lockX};--lock-y:${lockY}`}>
+			<div class="camera-screen" class:trace-fullscreen={routeTraceMode} style={`--zoom:${cameraZoom};--lock-x:${lockX};--lock-y:${lockY}`}>
 				<div class="phaser-mount" bind:this={gameMount} aria-label="Surveillance map. Drag to pan, pinch to zoom, and tap a vehicle to select it. On desktop, use W A S D and the mouse wheel."></div>
+				{#if routeTraceMode}
+					<div class="trace-toolbar">
+						<div class="trace-instructions"><b>ROAD TRACE</b><span>{routeTraceDrawing ? 'Click to place vertices · double-click to finish' : `${routeTracePoints.length} vertices · drag to move · click a segment to insert`}</span></div>
+						<div class="trace-actions">
+							<button onclick={() => routeCommand('new')}>NEW TRACE</button>
+							<button onclick={() => routeCommand('delete')} disabled={routeTraceSelected < 0}>DELETE VERTEX</button>
+							<button onclick={() => routeCommand('finish')} disabled={!routeTraceDrawing || routeTracePoints.length < 2}>FINISH LINE</button>
+							<button onclick={copyRouteTrace} disabled={routeTracePoints.length < 2}>{routeTraceCopied ? 'COPIED' : 'COPY COORDINATES'}</button>
+							<button class="trace-exit" onclick={() => routeCommand('exit')}>EXIT TRACE</button>
+						</div>
+					</div>
+				{/if}
 				<div class="screen-shade"></div><div class="scanlines"></div><div class="screen-noise"></div><div class="signal-burst" class:active={staticFlash}></div>
 				<div class="hud-corners corner-tl"></div><div class="hud-corners corner-tr"></div><div class="hud-corners corner-bl"></div><div class="hud-corners corner-br"></div>
 				<div class="hud-top"><span>DIS / ISR <b>OPTICAL FEED</b></span><span>LAT 01°18'12.4"N &nbsp; LON 103°51'42.8"E</span><span>24 DEC 2026</span></div>
