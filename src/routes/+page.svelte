@@ -6,6 +6,7 @@
 	let secondsElapsed = $state(0);
 	let missionState = $state('active');
 	let cameraZoom = $state(1);
+	let minCameraZoom = $state(0.3);
 	let feedLive = $state(false);
 	let staticFlash = $state(false);
 	let routeTraceMode = $state(false);
@@ -42,7 +43,10 @@
 			lockX = `${Math.round(event.detail.x * 100)}%`;
 			lockY = `${Math.round(event.detail.y * 100)}%`;
 		};
-		const zoomUpdated = (event) => (cameraZoom = event.detail.zoom);
+		const zoomUpdated = (event) => {
+			cameraZoom = event.detail.zoom;
+			if (event.detail.minZoom) minCameraZoom = event.detail.minZoom;
+		};
 		const traceStateUpdated = (event) => {
 			routeTraceMode = Boolean(event.detail?.active);
 			routeTraceDrawing = Boolean(event.detail?.drawing);
@@ -123,8 +127,8 @@
 	}
 
 	function setZoom(zoom) {
-		cameraZoom = zoom;
-		window.dispatchEvent(new CustomEvent('dis-camera-zoom', { detail: { zoom } }));
+		cameraZoom = Math.max(minCameraZoom, zoom);
+		window.dispatchEvent(new CustomEvent('dis-camera-zoom', { detail: { zoom: cameraZoom } }));
 	}
 
 	function routeCommand(command) {
@@ -145,7 +149,17 @@
 
 <main class="app-shell">
 	<div class="top-rail">
-		<a class="brand" href="/" aria-label="DIS home"><span class="brand-emblem">D<span>I</span>S</span><span class="brand-name">DIGITAL &amp; INTELLIGENCE<br />SERVICE</span></a>
+		<a class="brand" href="/" aria-label="DIS home"><span class="brand-globe" aria-hidden="true"><svg viewBox="0 0 64 64" role="presentation">
+			<g class="brand-orbit brand-orbit-back"><ellipse cx="32" cy="32" rx="29" ry="11" transform="rotate(-28 32 32)" /></g>
+			<circle class="brand-sphere" cx="32" cy="32" r="20" />
+			<ellipse class="brand-mesh" cx="32" cy="32" rx="9" ry="20" />
+			<ellipse class="brand-mesh" cx="32" cy="32" rx="16" ry="20" />
+			<ellipse class="brand-mesh" cx="32" cy="32" rx="20" ry="8" />
+			<ellipse class="brand-mesh" cx="32" cy="32" rx="20" ry="14" />
+			<path class="brand-mesh" d="M14 22 25 14 41 13 50 23 52 39 43 50 27 52 14 42 12 31 14 22ZM14 22 32 32 50 23M12 31 32 32 52 39M14 42 32 32 43 50M25 14 32 32 41 13M27 52 32 32 43 50" />
+			<g class="brand-nodes"><circle cx="14" cy="22" r="1.5"/><circle cx="25" cy="14" r="1.5"/><circle cx="41" cy="13" r="1.5"/><circle cx="50" cy="23" r="1.5"/><circle cx="52" cy="39" r="1.5"/><circle cx="43" cy="50" r="1.5"/><circle cx="27" cy="52" r="1.5"/><circle cx="14" cy="42" r="1.5"/><circle cx="32" cy="32" r="1.8"/></g>
+			<g class="brand-orbit brand-orbit-front"><ellipse cx="32" cy="32" rx="29" ry="11" transform="rotate(28 32 32)" /></g>
+		</svg></span><span class="brand-name">DIGITAL &amp; INTELLIGENCE<br />SERVICE</span></a>
 		<div class="operation-tag"><span class="pulse"></span><span>OPERATION <b>GREYLINE</b></span><i></i><span>FIELD TERMINAL 04</span></div>
 		<div class="connection"><span class="signal-bars"><i></i><i></i><i></i><i></i></span> SECURE LINK <b>ESTABLISHED</b></div>
 	</div>
@@ -185,7 +199,7 @@
 				{#if missionState === 'expired'}<div class="result-overlay expired-overlay"><span>!</span><strong>MISSION TIME EXPIRED</strong><small>The surveillance window has closed.</small></div>{/if}
 				{#if missionState === 'missed'}<div class="result-overlay expired-overlay"><span>!</span><strong>INCORRECT VEHICLE</strong><small>Review the briefing and locate NX-204.</small></div>{/if}
 			</div>
-			<div class="monitor-controls"><div class="feed-meta"><span>FEED QUALITY <b>GOOD</b></span><span>LATENCY <b>42 MS</b></span></div><button class="rescan-button" onclick={rescan} disabled={missionState !== 'active'}><span>↻</span> RECALIBRATE FEED</button><div class="zoom-controls"><span>ZOOM</span><button aria-label="Zoom out" onclick={() => setZoom(Math.max(0.3, cameraZoom - 0.15))}>−</button><button aria-label="Zoom in" onclick={() => setZoom(Math.min(1.65, cameraZoom + 0.15))}>+</button></div></div>
+			<div class="monitor-controls"><div class="feed-meta"><span>FEED QUALITY <b>GOOD</b></span><span>LATENCY <b>42 MS</b></span></div><button class="rescan-button" onclick={rescan} disabled={missionState !== 'active'}><span>↻</span> RECALIBRATE FEED</button><div class="zoom-controls"><span>ZOOM</span><button aria-label="Zoom out" onclick={() => setZoom(Math.max(minCameraZoom, cameraZoom - 0.15))}>−</button><button aria-label="Zoom in" onclick={() => setZoom(Math.min(1.65, cameraZoom + 0.15))}>+</button></div></div>
 		</section>
 
 		<aside class="briefing-panel">
@@ -211,3 +225,4 @@
 		<div class="boot-screen" aria-label="DIS system startup"><div class="boot-grid"></div><div class="boot-center"><div class="boot-logo">D<span>I</span>S</div><div class="boot-line"></div><div class="boot-text">DIGITAL &amp; INTELLIGENCE SERVICE</div><div class="boot-status"><span class="pulse"></span> INITIALIZING SECURE FIELD TERMINAL</div></div><div class="boot-version">TERMINAL 04 · BUILD 0.2.0</div></div>
 	{/if}
 </main>
+

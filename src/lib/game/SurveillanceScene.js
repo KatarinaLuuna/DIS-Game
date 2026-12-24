@@ -52,12 +52,19 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.idleAnchorX = 0;
 		this.idleAnchorY = 0;
 		this.handleZoomEvent = (event) => {
-			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.15, 1.65);
+			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, this.getMinZoom(), 1.65);
 			this.cameras.main.setZoom(this.zoom);
 			this.idleAnchorX = this.cameras.main.scrollX;
 			this.idleAnchorY = this.cameras.main.scrollY;
 			this.lastManualCameraMove = performance.now();
+			window.dispatchEvent(new CustomEvent('dis-camera-zoom-updated', { detail: { zoom: this.zoom, minZoom: this.getMinZoom() } }));
 		};
+	}
+
+	getMinZoom() {
+		const camera = this.cameras?.main;
+		if (!camera) return 0.3;
+		return Math.max(camera.width / MAP_WIDTH, camera.height / MAP_HEIGHT);
 	}
 
 	preload() {
@@ -407,12 +414,12 @@ export class SurveillanceScene extends Phaser.Scene {
 	}
 
 	setCameraZoom(zoom) {
-		this.zoom = Phaser.Math.Clamp(zoom, 0.15, 1.65);
+		this.zoom = Phaser.Math.Clamp(zoom, this.getMinZoom(), 1.65);
 		this.cameras.main.setZoom(this.zoom);
 		this.idleAnchorX = this.cameras.main.scrollX;
 		this.idleAnchorY = this.cameras.main.scrollY;
 		this.lastManualCameraMove = performance.now();
-		window.dispatchEvent(new CustomEvent('dis-camera-zoom-updated', { detail: { zoom: this.zoom } }));
+		window.dispatchEvent(new CustomEvent('dis-camera-zoom-updated', { detail: { zoom: this.zoom, minZoom: this.getMinZoom() } }));
 	}
 
 	update(_time, delta) {
