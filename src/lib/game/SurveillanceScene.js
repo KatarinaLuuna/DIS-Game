@@ -4,24 +4,27 @@ const MAP_WIDTH = 3200;
 const MAP_HEIGHT = 1802;
 
 const mainRoute = [
-	{ x: 0, y: 1780 }, { x: 214, y: 1674 }, { x: 460, y: 1531 }, { x: 632, y: 1407 },
-	{ x: 804, y: 1311 }, { x: 995, y: 1187 }, { x: 1187, y: 1111 }, { x: 1406, y: 1045 },
-	{ x: 1597, y: 938 }, { x: 1771, y: 843 }, { x: 1952, y: 737 }, { x: 2125, y: 651 },
-	{ x: 2279, y: 555 }, { x: 2431, y: 450 }, { x: 2603, y: 364 }, { x: 2775, y: 240 },
-	{ x: 2948, y: 115 }, { x: 3139, y: 29 }, { x: 3200, y: 5 }
+	{ x: 0, y: 1787 }, { x: 115, y: 1727 }, { x: 230, y: 1657 }, { x: 345, y: 1579 },
+	{ x: 460, y: 1513 }, { x: 574, y: 1436 }, { x: 689, y: 1360 }, { x: 804, y: 1291 },
+	{ x: 919, y: 1222 }, { x: 1034, y: 1168 }, { x: 1148, y: 1121 }, { x: 1263, y: 1074 },
+	{ x: 1378, y: 1026 }, { x: 1493, y: 981 }, { x: 1608, y: 928 }, { x: 1723, y: 855 },
+	{ x: 1837, y: 785 }, { x: 1952, y: 722 }, { x: 2067, y: 666 }, { x: 2182, y: 615 },
+	{ x: 2297, y: 561 }, { x: 2412, y: 494 }, { x: 2526, y: 421 }, { x: 2641, y: 356 },
+	{ x: 2756, y: 287 }, { x: 2871, y: 216 }, { x: 2986, y: 147 }, { x: 3101, y: 67 },
+	{ x: 3200, y: 4 }
 ];
 
 const vehicleSchedule = [
-	{ id: 'NX-204', texture: 'utility-atlas', frame: 0, speed: 68, start: 8, direction: 1 },
+	{ id: 'NX-204', texture: 'utility-atlas', frame: 0, speed: 68, start: 14, direction: 1 },
 	{ id: 'PK-03', texture: 'utility-atlas', frame: 1, speed: 61, start: 1, direction: 1 },
-	{ id: 'PK-07', texture: 'utility-atlas', frame: 1, speed: 59, start: 17, direction: -1 },
-	{ id: 'PK-11', texture: 'utility-atlas', frame: 1, speed: 63, start: 5, direction: -1 },
-	{ id: 'SD-14', texture: 'decoy-atlas', frame: 0, speed: 57, start: 3, direction: 1 },
-	{ id: 'SD-22', texture: 'decoy-atlas', frame: 0, speed: 56, start: 12, direction: -1 },
-	{ id: 'SD-05', texture: 'decoy-atlas', frame: 0, speed: 60, start: 14, direction: 1 },
-	{ id: 'VN-08', texture: 'decoy-atlas', frame: 1, speed: 54, start: 7, direction: -1 },
-	{ id: 'VN-12', texture: 'decoy-atlas', frame: 1, speed: 55, start: 10, direction: -1 },
-	{ id: 'VN-19', texture: 'decoy-atlas', frame: 1, speed: 58, start: 4, direction: 1 }
+	{ id: 'PK-07', texture: 'utility-atlas', frame: 1, speed: 59, start: 26, direction: -1 },
+	{ id: 'PK-11', texture: 'utility-atlas', frame: 1, speed: 63, start: 7, direction: -1 },
+	{ id: 'SD-14', texture: 'decoy-atlas', frame: 0, speed: 57, start: 5, direction: 1 },
+	{ id: 'SD-22', texture: 'decoy-atlas', frame: 0, speed: 56, start: 20, direction: -1 },
+	{ id: 'SD-05', texture: 'decoy-atlas', frame: 0, speed: 60, start: 24, direction: 1 },
+	{ id: 'VN-08', texture: 'decoy-atlas', frame: 1, speed: 54, start: 10, direction: -1 },
+	{ id: 'VN-12', texture: 'decoy-atlas', frame: 1, speed: 55, start: 17, direction: -1 },
+	{ id: 'VN-19', texture: 'decoy-atlas', frame: 1, speed: 58, start: 2, direction: 1 }
 ];
 
 export class SurveillanceScene extends Phaser.Scene {

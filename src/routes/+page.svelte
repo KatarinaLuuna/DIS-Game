@@ -145,7 +145,7 @@
 			<div class="briefing-heading"><div><span class="section-label">INTELLIGENCE FILE</span><h2>Target briefing</h2></div><span class="file-mark">TSK<br /><b>01</b></span></div>
 			<div class="classification"><span>CLASSIFICATION</span><b>RESTRICTED</b></div>
 			<div class="target-identity"><div class="target-icon">⌖</div><div><small>DESIGNATION</small><h3>Subject NX-204</h3><span>Vehicle of interest</span></div></div>
-			<p class="briefing-copy">Find NX-204 among ten moving vehicles. The target is the only charcoal 4x4 with a roof rack and two visible cabin silhouettes. Decoys are three pale open-bed pickups, three silver sedans and three gray panel vans.</p>
+			<p class="briefing-copy">Find NX-204. It is the only charcoal 4x4 with a roof rack and two visible cabin silhouettes. Decoys are pale open-bed pickups, silver sedans and gray panel vans.</p>
 			<div class="intel-list">
 				<div class="intel-row"><span class="intel-icon">▰</span><div><small>VEHICLE</small><b>Charcoal enclosed 4×4 with roof rack</b></div></div>
 				<div class="intel-row"><span class="intel-icon">◎</span><div><small>LAST KNOWN POSITION</small><b>Village access road, grid 04-C</b></div></div>
