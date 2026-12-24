@@ -65,6 +65,9 @@ export class SurveillanceScene extends Phaser.Scene {
 		camera.centerOn(1600, 900);
 
 		this.add.image(0, 0, 'north-ridge').setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT).setDepth(-10);
+		this.routeDebug = new URLSearchParams(window.location.search).has('routeDebug');
+		this.routeGraphics = this.add.graphics().setDepth(MAP_HEIGHT + 100);
+		this.drawRouteDebug();
 		this.idleAnchorX = camera.scrollX;
 		this.idleAnchorY = camera.scrollY;
 		this.lastManualCameraMove = performance.now();
@@ -72,8 +75,12 @@ export class SurveillanceScene extends Phaser.Scene {
 			this.createMover(vehicle.id, vehicle.texture, vehicle.frame, mainRoute, vehicle.speed, vehicle.start, vehicle.direction);
 		}
 
-		this.keys = this.input.keyboard.addKeys('W,A,S,D');
+		this.keys = this.input.keyboard.addKeys('W,A,S,D,R');
 		this.input.keyboard.addCapture(['W', 'A', 'S', 'D']);
+		this.keys.R.on('down', () => {
+			this.routeDebug = !this.routeDebug;
+			this.drawRouteDebug();
+		});
 		const downPointers = () => [this.input.pointer1, this.input.pointer2].filter((pointer) => pointer?.isDown);
 		this.input.on('pointerdown', (pointer) => {
 			this.lastManualCameraMove = performance.now();
@@ -140,6 +147,19 @@ export class SurveillanceScene extends Phaser.Scene {
 		});
 		window.addEventListener('dis-camera-zoom', this.handleZoomEvent);
 		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('dis-camera-zoom', this.handleZoomEvent));
+	}
+
+	drawRouteDebug() {
+		this.routeGraphics.clear();
+		if (!this.routeDebug) return;
+
+		this.routeGraphics.lineStyle(5, 0xff8d36, 0.9);
+		this.routeGraphics.beginPath();
+		this.routeGraphics.moveTo(mainRoute[0].x, mainRoute[0].y);
+		for (const point of mainRoute.slice(1)) this.routeGraphics.lineTo(point.x, point.y);
+		this.routeGraphics.strokePath();
+		this.routeGraphics.fillStyle(0xffc071, 1);
+		for (const point of mainRoute) this.routeGraphics.fillCircle(point.x, point.y, 7);
 	}
 
 	createMover(id, texture, frame, route, speed, startIndex, direction) {

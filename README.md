@@ -19,6 +19,7 @@ npm run dev
 - Zoom range that can pull back to nearly the full map
 - Ten moving hand-drawn, oblique vehicle sprites: one matching target and nine decoys
 - Vehicle paths follow the visible road, with reversed traffic mirrored to keep the vehicle upright
+- The route stays hidden in normal play; append `?routeDebug` to the page URL or press `R` to show the traced road path while tuning it
 - Tap or click a vehicle to select it, then confirm it against the briefing
 - Two-minute mission timer and success, mismatch, and timeout states
 
