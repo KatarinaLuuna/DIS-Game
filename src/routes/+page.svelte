@@ -35,6 +35,7 @@
 					type: Phaser.AUTO,
 					parent: gameMount,
 					backgroundColor: '#4e514b',
+					input: { activePointers: 2 },
 					scale: { mode: Phaser.Scale.RESIZE, width: 900, height: 560 },
 					render: { antialias: true, pixelArt: false },
 					scene: [new SurveillanceScene({ onTargetSelected: (detail) => window.dispatchEvent(new CustomEvent('dis-target-picked', { detail })) })]
@@ -108,7 +109,7 @@
 		<section class="monitor-panel" aria-label="Live surveillance camera">
 			<div class="monitor-topline"><div><span class="red-led"></span><b>CAM 04</b><span class="thin-divider">/</span> NORTH RIDGE SECTOR</div><div class="camera-state"><span class:offline={!feedLive} class="live-pill">{feedLive ? 'LIVE' : 'SYNCING'}</span><span>IR · 2.4 GHZ</span></div></div>
 			<div class="camera-screen" style={`--zoom:${cameraZoom};--lock-x:${lockX};--lock-y:${lockY}`}>
-				<div class="phaser-mount" bind:this={gameMount} aria-label="Surveillance map. Click the map, then use W A S D to move the camera. Click a vehicle to select it."></div>
+				<div class="phaser-mount" bind:this={gameMount} aria-label="Surveillance map. Drag to pan, pinch to zoom, and tap a vehicle to select it. On desktop, use W A S D and the mouse wheel."></div>
 				<div class="screen-shade"></div><div class="scanlines"></div><div class="screen-noise"></div>
 				<div class="hud-corners corner-tl"></div><div class="hud-corners corner-tr"></div><div class="hud-corners corner-bl"></div><div class="hud-corners corner-br"></div>
 				<div class="hud-top"><span>DIS / ISR <b>OPTICAL FEED</b></span><span>LAT 01°18'12.4"N &nbsp; LON 103°51'42.8"E</span><span>24 DEC 2026</span></div>
@@ -135,7 +136,7 @@
 				<div class="intel-row"><span class="intel-icon">➤</span><div><small>TRAVEL DIRECTION</small><b>Westbound · toward the ridge</b></div></div>
 				<div class="intel-row"><span class="intel-icon">♟</span><div><small>OCCUPANTS</small><b>Two persons, estimate</b></div></div>
 			</div>
-			<div class="objective"><span class="objective-check">01</span><div><small>YOUR OBJECTIVE</small><p>Click a vehicle in the map to inspect it. Use WASD to pan and the wheel to zoom; confirm only when the selected vehicle matches NX-204.</p></div></div>
+			<div class="objective"><span class="objective-check">01</span><div><small>YOUR OBJECTIVE</small><p>Tap or click a vehicle to select it. Drag to pan and pinch to zoom on touchscreens; use WASD and the mouse wheel on desktop. Confirm the vehicle that matches NX-204.</p></div></div>
 			<button class="confirm-button" onclick={confirmTarget} disabled={missionState !== 'active' || !selectedTarget}><span>CONFIRM VISUAL MATCH</span><b>↗</b></button>
 			<div class="briefing-foot"><span>REPORTING CHANNEL</span><b>COMMAND / ISR DESK</b></div>
 		</aside>

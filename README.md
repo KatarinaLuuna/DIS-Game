@@ -13,9 +13,9 @@ npm run dev
 
 - DIS startup animation and grey/orange terminal interface
 - A large grayscale rural map with roads, a stream, fields, trees, and buildings
-- WASD camera panning, mouse-wheel zoom, and map-edge bounds
+- WASD or touch-drag camera panning, mouse-wheel or pinch zoom, and map-edge bounds
 - Separate moving utility-vehicle target and civilian decoy sprites
-- Click a vehicle to select it, then confirm it against the briefing
+- Tap or click a vehicle to select it, then confirm it against the briefing
 - Two-minute mission timer and success, mismatch, and timeout states
 
 ## Main files
