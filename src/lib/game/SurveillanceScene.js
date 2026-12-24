@@ -34,6 +34,12 @@ export class SurveillanceScene extends Phaser.Scene {
 		this.movers = [];
 		this.cameraSpeed = 590;
 		this.zoom = 1;
+		this.dragPointerId = null;
+		this.dragStart = null;
+		this.dragLast = null;
+		this.dragMoved = false;
+		this.pressedTarget = null;
+		this.pinchDistance = 0;
 		this.handleZoomEvent = (event) => {
 			this.zoom = Phaser.Math.Clamp(event.detail?.zoom ?? 1, 0.78, 1.65);
 			this.cameras.main.setZoom(this.zoom);
@@ -58,10 +64,64 @@ export class SurveillanceScene extends Phaser.Scene {
 
 		this.keys = this.input.keyboard.addKeys('W,A,S,D');
 		this.input.keyboard.addCapture(['W', 'A', 'S', 'D']);
+		const downPointers = () => [this.input.pointer1, this.input.pointer2].filter((pointer) => pointer?.isDown);
+		this.input.on('pointerdown', (pointer) => {
+			this.dragPointerId = pointer.id;
+			this.dragStart = { x: pointer.x, y: pointer.y };
+			this.dragLast = { x: pointer.x, y: pointer.y };
+			this.dragMoved = false;
+			const down = downPointers();
+			if (down.length > 1) {
+				this.dragMoved = true;
+				this.pinchDistance = Phaser.Math.Distance.Between(down[0].x, down[0].y, down[1].x, down[1].y);
+			}
+		});
+		this.input.on('gameobjectdown', (pointer, gameObject) => {
+			this.pressedTarget = { id: gameObject.getData('targetId'), pointerId: pointer.id };
+		});
+		this.input.on('pointermove', (pointer) => {
+			const down = downPointers();
+			if (down.length > 1) {
+				const distance = Phaser.Math.Distance.Between(down[0].x, down[0].y, down[1].x, down[1].y);
+				if (this.pinchDistance > 0) this.setCameraZoom(this.zoom * distance / this.pinchDistance);
+				this.pinchDistance = distance;
+				this.dragMoved = true;
+				return;
+			}
+			this.pinchDistance = 0;
+			if (!pointer.isDown || pointer.id !== this.dragPointerId || !this.dragLast) return;
+			const dx = pointer.x - this.dragLast.x;
+			const dy = pointer.y - this.dragLast.y;
+			if (this.dragStart && Phaser.Math.Distance.Between(pointer.x, pointer.y, this.dragStart.x, this.dragStart.y) > 6) this.dragMoved = true;
+			if (this.dragMoved) {
+				this.cameras.main.scrollX -= dx / this.cameras.main.zoom;
+				this.cameras.main.scrollY -= dy / this.cameras.main.zoom;
+			}
+			this.dragLast = { x: pointer.x, y: pointer.y };
+		});
+		this.input.on('pointerup', (pointer) => {
+			if (this.pressedTarget?.pointerId === pointer.id && !this.dragMoved) {
+				this.onTargetSelected?.({
+					id: this.pressedTarget.id,
+					x: Phaser.Math.Clamp(pointer.x / this.scale.width, 0.08, 0.92),
+					y: Phaser.Math.Clamp(pointer.y / this.scale.height, 0.08, 0.92)
+				});
+			}
+			this.pressedTarget = null;
+			const remaining = downPointers();
+			if (remaining.length === 1) {
+				this.dragPointerId = remaining[0].id;
+				this.dragStart = { x: remaining[0].x, y: remaining[0].y };
+				this.dragLast = { x: remaining[0].x, y: remaining[0].y };
+			} else {
+				this.dragPointerId = null;
+				this.dragStart = null;
+				this.dragLast = null;
+				this.pinchDistance = 0;
+			}
+		});
 		this.input.on('wheel', (_pointer, _objects, _dx, dy) => {
-			this.zoom = Phaser.Math.Clamp(this.zoom + (dy < 0 ? 0.08 : -0.08), 0.78, 1.65);
-			camera.setZoom(this.zoom);
-			window.dispatchEvent(new CustomEvent('dis-camera-zoom-updated', { detail: { zoom: this.zoom } }));
+			this.setCameraZoom(this.zoom + (dy < 0 ? 0.08 : -0.08));
 		});
 		window.addEventListener('dis-camera-zoom', this.handleZoomEvent);
 		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('dis-camera-zoom', this.handleZoomEvent));
@@ -70,15 +130,15 @@ export class SurveillanceScene extends Phaser.Scene {
 	createMover(id, texture, route, speed, startIndex, direction) {
 		const point = route[startIndex];
 		const sprite = this.add.image(point.x, point.y, texture).setOrigin(0.5).setScale(texture === 'target-utility' ? 0.78 : 0.66).setDepth(point.y + 5);
+		sprite.setData('targetId', id);
 		sprite.setInteractive({ useHandCursor: true });
-		sprite.on('pointerdown', (pointer) => {
-			this.onTargetSelected?.({
-				id,
-				x: Phaser.Math.Clamp(pointer.x / this.scale.width, 0.08, 0.92),
-				y: Phaser.Math.Clamp(pointer.y / this.scale.height, 0.08, 0.92)
-			});
-		});
 		this.movers.push({ id, sprite, route, speed, waypoint: startIndex + direction, direction });
+	}
+
+	setCameraZoom(zoom) {
+		this.zoom = Phaser.Math.Clamp(zoom, 0.78, 1.65);
+		this.cameras.main.setZoom(this.zoom);
+		window.dispatchEvent(new CustomEvent('dis-camera-zoom-updated', { detail: { zoom: this.zoom } }));
 	}
 
 	update(_time, delta) {
